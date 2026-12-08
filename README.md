@@ -7,9 +7,16 @@ manga en **tablas distintas** — cada uno se añade por su cuenta en la app.
 Ahora mismo contiene las dos extensiones de demostración del propio proyecto
 (`test-extension-anime` y `test-extension`), para probar el circuito completo.
 
-**¿Quieres escribir una extensión desde cero?** → [CREAR-EXTENSION.md](CREAR-EXTENSION.md).
-Cubre manga y anime, con el código completo de las dos demos, las constantes de
-cada tipo y los diez errores que ya cometimos aquí.
+**¿Quieres hacer tu propio APK?** → [plantilla/](plantilla/) tiene dos módulos
+que compilan tal cual, uno de manga y otro de anime, y
+[plantilla/README.md](plantilla/README.md) los pasos del uno al siete: copiar,
+registrar, renombrar, compilar, comprobar, instalar, depurar. Más la firma de
+release, que es lo que hace falta para publicar.
+
+**¿Quieres entender por qué cada archivo dice lo que dice?** →
+[CREAR-EXTENSION.md](CREAR-EXTENSION.md). Cubre manga y anime, con el código
+completo de las dos demos, las constantes de cada tipo y los diez errores que ya
+cometimos aquí.
 
 ```
 .
@@ -18,6 +25,10 @@ cada tipo y los diez errores que ya cometimos aquí.
 ├── .nojekyll                           que Pages sirva los archivos tal cual
 ├── tools/build_index.py                el generador de indices
 ├── tools/check_extension.py            comprueba un APK antes de publicarlo
+├── plantilla/                          módulos copiables que ya compilan
+│   ├── README.md                       los pasos para sacar el APK
+│   ├── manga/                          módulo Gradle + manifest + fuente
+│   └── anime/                          igual, con las constantes de anime
 ├── anime/
 │   ├── repo.json                       metadatos + huella de la clave
 │   ├── index.min.json                  catálogo (lo genera el script)
@@ -127,8 +138,9 @@ python tools/check_extension.py --repo anime --strict
 python tools/build_index.py anime --strict
 ```
 
-Para **escribir** la extensión, no sólo publicarla, está
-[CREAR-EXTENSION.md](CREAR-EXTENSION.md).
+Para **hacer** el APK, no sólo publicarlo: [plantilla/](plantilla/) para
+empezar copiando algo que ya funciona, y
+[CREAR-EXTENSION.md](CREAR-EXTENSION.md) para el detalle de cada decisión.
 
 ### El idioma importa más de lo que parece
 

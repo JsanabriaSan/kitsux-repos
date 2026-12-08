@@ -439,6 +439,10 @@ se podrá reproducir. Lo mismo en manga con el lector y `HttpSource`.
 
 ## Compilar, instalar y confiar
 
+> Si lo que quieres son **los pasos** y no la explicación, están en
+> [plantilla/README.md](plantilla/README.md), con dos módulos ya hechos que
+> puedes copiar al checkout y compilar sin tocar nada.
+
 ```
 ./gradlew :test-extension:assembleDebug
 ./gradlew :test-extension-anime:assembleDebug
