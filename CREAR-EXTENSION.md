@@ -114,7 +114,15 @@ propia copia, el loader "child-first" preferiría ésa, y tu `SManga` no sería 
 mismo tipo que el del host → `LinkageError`.
 
 Se comprueba sobre el APK ya compilado: `SMangaImpl` **no** debe aparecer en
-ningún dex.
+ningún dex (`python tools/check_extension.py tu.apk` lo mira por ti).
+
+En *este* proyecto, además, el cambio no llega ni a runtime: probado,
+`implementation(projects.sourceApi)` rompe el build en
+`:test-extension:checkDebugAarMetadata` con "3 issues were found when checking
+AAR metadata", porque `source-api` es una librería Android y sus metadatos no
+cuadran con los del módulo de la extensión. El `LinkageError` es lo que te
+espera cuando la dependencia sí se deja empaquetar — un jar suelto, otro
+proyecto. Dicho de otro modo: aquí Gradle te salva, pero no cuentes con ello.
 
 ```
 unzip -p app.apk classes.dex | grep -c SMangaImpl     # tiene que dar 0
@@ -475,17 +483,43 @@ Dos experimentos que enseñan más que el caso que funciona:
 - Pon `android:value=".NoExiste"` en el manifest. El `Class.forName()` falla y el
   loader devuelve `MangaLoadError.Failed`.
 
+### No esperes al teléfono: comprueba el APK
+
+Casi todo lo anterior se ve desde fuera, sin instalar nada:
+
+```
+python tools/check_extension.py app/build/outputs/apk/debug/mi-ext-debug.apk
+```
+
+Lee el manifest con `aapt2`, la firma con `apksigner`, y los `class_def_item` y
+el pool de cadenas del dex a mano. Con eso contesta a: ¿tiene el
+`<uses-feature>` de su tipo?, ¿cae el `versionName` en el rango de lib?, ¿está
+*definida* la clase que declara el manifest?, ¿se ha colado alguna clase del
+host?, ¿cuadra la firma con el `repo.json`?, ¿sube el `versionCode` respecto al
+índice?, ¿responden las URL que lleva dentro —y, si son MP4, traen pista de
+audio?
+
+Las dos trampas del final están ahí porque las pisamos: los MP4 de muestra de
+Google empezaron a devolver `403`, y los clips de `test-videos.co.uk` devuelven
+`200 video/mp4` y **no llevan audio**. Comprobar que una URL "responde" no
+comprueba nada.
+
+El `--offline` se salta la red; `--strict` convierte los avisos en fallos, que
+es como lo corre CI.
+
 ---
 
 ## Publicar en este repo
 
 1. Copia el APK a `manga/apk/` o `anime/apk/` (borra la versión anterior: el
    generador coge `apk/*.apk` y dos APKs del mismo paquete dan dos entradas).
-2. `python tools/build_index.py manga --strict` (o `anime`). Regenera
+2. `python tools/check_extension.py --repo manga --strict`. Si el APK no es
+   cargable, mejor saberlo antes de indexarlo.
+3. `python tools/build_index.py manga --strict` (o `anime`). Regenera
    `index.min.json`, extrae el icono y comprueba que la huella de `repo.json`
    cuadra con la firma real de los APKs.
-3. Ajusta el idioma en `overrides.json` si el paquete no lo lleva en el nombre.
-4. `git push`. El workflow `build-index.yml` repite el paso 2 en CI con
+4. Ajusta el idioma en `overrides.json` si el paquete no lo lleva en el nombre.
+5. `git push`. El workflow `build-index.yml` repite los pasos 2 y 3 en CI con
    `--strict`, así que un aviso sin resolver rompe el build a propósito.
 
 ---
@@ -497,8 +531,9 @@ Por orden de "cuánto tiempo nos costó".
 **1. `versionName` fuera del rango de su tipo.** Rechazo silencioso. Manga
 1.4–1.6, anime 12–16. Y no son intercambiables.
 
-**2. `implementation` en lugar de `compileOnly`.** `LinkageError` al cargar.
-Verifica que `SMangaImpl` / `SAnimeImpl` no estén en el dex del APK.
+**2. `implementation` en lugar de `compileOnly`.** Aquí ni compila
+(`checkDebugAarMetadata`); donde compila, `LinkageError` al cargar. Verifica que
+`SMangaImpl` / `SAnimeImpl` no estén en el dex del APK.
 
 **3. `lang` que el usuario no tiene activado.** Explorar filtra así:
 
@@ -559,3 +594,6 @@ nunca añade nada a la biblioteca.
 **10. Un repositorio privado.** La app pide `repo.json` con su propio OkHttp y
 sin credenciales de GitHub: en un repo privado recibe un 404, se lo come con un
 `logcat` y devuelve lista vacía. Un repo añadido que no trae nada.
+
+De los diez, `tools/check_extension.py` detecta el 1, el 2, el 3, el 5 y el 7
+antes de que toques el teléfono. Los otros cinco los tienes que pensar tú.

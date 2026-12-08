@@ -12,6 +12,7 @@ on:
       - "anime/overrides.json"
       - "manga/overrides.json"
       - "tools/build_index.py"
+      - "tools/check_extension.py"
   workflow_dispatch:
 
 permissions:
@@ -50,6 +51,18 @@ jobs:
           fi
           ls "$SDK"/build-tools
           echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+
+      # Antes de indexar: que el APK sea cargable. --offline porque el runner
+      # no deberia fallar el build porque un host de video ajeno este caido;
+      # las URL se comprueban en local, con el script sin --offline.
+      - name: Comprobar APKs
+        run: |
+          set -euo pipefail
+          for d in anime manga; do
+            echo "::group::check $d"
+            python tools/check_extension.py --repo "$d" --offline --strict
+            echo "::endgroup::"
+          done
 
       # --strict falla el build si hay avisos: lib fuera del rango de su tipo
       # (12..16 anime, 1.4..1.6 manga), idioma no deducible, firmas mezcladas

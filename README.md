@@ -16,7 +16,8 @@ cada tipo y los diez errores que ya cometimos aquí.
 ├── CREAR-EXTENSION.md                  cómo escribir una extensión (manga y anime)
 ├── .github/workflows/build-index.yml   regenera los índices al subir un APK
 ├── .nojekyll                           que Pages sirva los archivos tal cual
-├── tools/build_index.py                el generador
+├── tools/build_index.py                el generador de indices
+├── tools/check_extension.py            comprueba un APK antes de publicarlo
 ├── anime/
 │   ├── repo.json                       metadatos + huella de la clave
 │   ├── index.min.json                  catálogo (lo genera el script)
@@ -26,6 +27,41 @@ cada tipo y los diez errores que ya cometimos aquí.
 └── manga/
     └── ...igual
 ```
+
+## Comprobar antes de publicar
+
+Un APK de extensión puede estar perfectamente firmado, instalado y **no
+funcionar**, sin un solo mensaje en pantalla: la app rechaza o ignora en
+silencio casi todos los errores de empaquetado. `tools/check_extension.py`
+los busca desde fuera, leyendo el APK:
+
+```
+python tools/check_extension.py ruta/al.apk
+python tools/check_extension.py --repo manga --strict
+python tools/check_extension.py --repo anime --offline --strict
+```
+
+Sin `objetivos`, `--repo X` comprueba todos los APK de `X/apk/`. Devuelve
+código 1 si hay fallos (y con `--strict`, también si hay avisos), así que sirve
+tal cual en CI.
+
+Lo que mira:
+
+| Comprobación | Por qué, si falla |
+|---|---|
+| `<uses-feature>` del tipo correcto | sin `tachiyomi.extension` / `tachiyomi.animeextension` el `PackageManager` no la ve: la extensión no existe para la app |
+| `versionName` dentro del rango de lib | `1.4..1.6` manga, `12..16` anime; fuera de rango se descarta con un `warn` en logcat y nada más |
+| la clase de `extension.class` está **definida** en el dex | lee los `class_def_item` del dex; si falta, `Class.forName()` revienta al cargar |
+| no se empaquetan clases del host | `source-api` y `core.common` van `compileOnly`; incluirlas da `LinkageError` o cuelga el `ClassLoader` |
+| firma SHA-256 del APK | debe cuadrar con `signingKeyFingerprint` de `repo.json`, o la app pide confirmación en cada instalación |
+| `versionCode` frente al del índice | la app sólo ofrece actualización si `nuevo > instalado`; repetir el code deja la vieja puesta |
+| idioma deducible (`lang`) | con el idioma mal, la fuente no sale en Explorar — ver la sección de abajo |
+| las URL del dex responden | status, `Content-Type` y, en los MP4, **pista de audio**; se salta con `--offline` |
+
+Las dos últimas filas son los bugs que ya pagamos aquí: los MP4 de muestra de
+Google devolvían `403` y los clips de `test-videos.co.uk` daban `200` pero
+venían **sin audio**. Un `HTTP 200` no prueba nada; por eso el script mira
+también el contenido.
 
 ## Publicar
 
@@ -87,6 +123,7 @@ generador coge `apk/*.apk` y dos APKs del mismo `pkg` producen dos entradas.
 En local:
 
 ```
+python tools/check_extension.py --repo anime --strict
 python tools/build_index.py anime --strict
 ```
 
