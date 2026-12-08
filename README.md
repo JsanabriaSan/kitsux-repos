@@ -26,16 +26,30 @@ Ahora mismo contiene las dos extensiones de demostración del propio proyecto
 
 1. `git init && git add . && git commit -m "repo inicial"`
 2. Crea el repositorio en GitHub y haz push a `main`.
-3. Settings → Pages → **Deploy from branch** → `main` / `/ (root)`.
-4. Edita el `website` de los dos `repo.json` con tu URL real (es solo el enlace
-   "ver sitio web" de la ficha del repo en la app; no afecta al funcionamiento).
+3. Settings → General → **Change visibility** → Public. Imprescindible: ver abajo.
+4. Opcional, Settings → Pages → **Deploy from branch** → `main` / `/ (root)`.
+   Solo cambia la URL que pegas; con `raw.githubusercontent.com` ya funciona.
 
 Las URLs quedan así:
 
+El repositorio **tiene que ser publico**. La app pide `repo.json` con su propio
+OkHttp y sin credenciales de GitHub: en un repositorio privado recibe un 404, y
+`AnimeExtensionApi.getExtensions()` se lo come con un `logcat` y devuelve lista
+vacia. No sale ningun error en pantalla, solo un repo que no trae nada.
+
+Sin tocar Pages, estas URLs ya funcionan en cuanto el repositorio sea publico:
+
 | Lado de la app | URL a pegar |
 |---|---|
-| Anime | `https://TU-USUARIO.github.io/kitsux-repos/anime/index.min.json` |
-| Manga | `https://TU-USUARIO.github.io/kitsux-repos/manga/index.min.json` |
+| Anime | `https://raw.githubusercontent.com/JsanabriaSan/kitsux-repos/main/anime` |
+| Manga | `https://raw.githubusercontent.com/JsanabriaSan/kitsux-repos/main/manga` |
+
+Con Pages activado (paso 3) valen igual estas:
+
+| Lado de la app | URL a pegar |
+|---|---|
+| Anime | `https://jsanabriasan.github.io/kitsux-repos/anime` |
+| Manga | `https://jsanabriasan.github.io/kitsux-repos/manga` |
 
 **No pegues la de anime en el lado de manga.** No da error: el índice se descarga,
 se parsea y la lista sale vacía, porque ninguna entrada pasa el filtro de
@@ -49,8 +63,16 @@ Ajustes → Explorar → Repos de extensiones → pegar la URL. Si la pegas sin
 Estos APK están firmados con la **clave de debug de Android**, no con una clave
 propia. Funciona igual —el `signingKeyFingerprint` de `repo.json` es el real,
 leído del APK— pero esa clave la comparte todo lo que compiles en este equipo.
-Para un repo de verdad, genera una clave tuya (ver el README de
-`tools/extension-repo/` en KitsuX).
+Para un repo de verdad, genera una clave propia con `keytool`, firma los APK
+release con ella y pon su huella en los dos `repo.json`:
+
+```
+keytool -genkey -v -keystore kitsux-ext.jks -alias ext -keyalg RSA -validity 10000
+```
+
+La huella que va en `repo.json` es la que imprime
+`apksigner verify --print-certs <apk>` como `certificate SHA-256 digest`,
+en minusculas y sin dos puntos. El `.jks` y su contrasena **no** van al repositorio.
 
 ## Añadir más extensiones
 
