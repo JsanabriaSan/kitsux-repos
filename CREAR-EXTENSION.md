@@ -444,9 +444,16 @@ se podrá reproducir. Lo mismo en manga con el lector y `HttpSource`.
 > puedes copiar al checkout y compilar sin tocar nada.
 
 ```
-./gradlew :test-extension:assembleDebug
-./gradlew :test-extension-anime:assembleDebug
+./gradlew :test-extension:assembleDebug -PdemoExtensions
+./gradlew :test-extension-anime:assembleDebug -PdemoExtensions
 ```
+
+El `-PdemoExtensions` hace falta porque en `settings.gradle.kts` los dos
+módulos de demo van dentro de un `if`: sin la propiedad no se incluyen en el
+build, y así un `assembleRelease` de la raíz —lo que corre CI— no se gasta
+tiempo compilando dos APKs que no van en ninguna release. El precio es que si
+te olvidas de la propiedad, Gradle dice **"project not found"** y no "te falta
+un flag". Si pasa eso, es esto.
 
 ```
 adb install -r test-extension/build/outputs/apk/debug/test-extension-debug.apk

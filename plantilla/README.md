@@ -52,6 +52,12 @@ include(":mi-extension")
 Sin esta línea Gradle no sabe que el módulo existe y `:mi-extension:assembleDebug`
 falla con "project not found".
 
+Al final del archivo, **fuera** del `if (providers.gradleProperty("demoExtensions")...)`
+que envuelve a los dos módulos de demo. Si lo metes dentro, tu módulo también
+necesitará `-PdemoExtensions`; si lo dejas fuera, se construirá siempre, también
+con el `assembleRelease` de la raíz. Para algo que estás desarrollando, fuera
+está bien.
+
 ### 3. Renombrar lo que es tuyo
 
 Cuatro sitios, y **tienen que coincidir entre sí**:
