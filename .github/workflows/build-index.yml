@@ -1,0 +1,78 @@
+# Regenera index.min.json y los iconos de los dos sub-repos (anime/ y manga/)
+# cuando subes o cambias un APK, y commitea el resultado de vuelta a la rama.
+
+name: Build extension index
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "anime/apk/**"
+      - "manga/apk/**"
+      - "anime/overrides.json"
+      - "manga/overrides.json"
+      - "tools/build_index.py"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-index
+  cancel-in-progress: true
+
+jobs:
+  index:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # apksigner se ejecuta como `java -jar`, asi que hace falta una JDK.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Asegurar Android build-tools
+        run: |
+          set -euo pipefail
+          SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+          if [ -z "$SDK" ]; then
+            echo "No hay Android SDK en el runner."; exit 1
+          fi
+          if ! ls "$SDK"/build-tools/*/aapt2 >/dev/null 2>&1; then
+            echo "Instalando build-tools..."
+            yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" "build-tools;34.0.0" >/dev/null
+          fi
+          ls "$SDK"/build-tools
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+
+      # --strict falla el build si hay avisos: lib fuera del rango de su tipo
+      # (12..16 anime, 1.4..1.6 manga), idioma no deducible, firmas mezcladas
+      # o un signingKeyFingerprint en repo.json que no cuadra con los APKs.
+      - name: Generar indices
+        run: |
+          set -euo pipefail
+          for d in anime manga; do
+            echo "::group::$d"
+            python tools/build_index.py "$d" --strict
+            echo "::endgroup::"
+          done
+
+      - name: Commit si cambio algo
+        run: |
+          set -euo pipefail
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add anime/index.min.json anime/repo.json anime/icon \
+                  manga/index.min.json manga/repo.json manga/icon
+          if git diff --cached --quiet; then
+            echo "Indices ya actualizados, nada que commitear."
+            exit 0
+          fi
+          git commit -m "ci: regenerar indices e iconos"
+          git push
