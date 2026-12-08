@@ -7,8 +7,13 @@ manga en **tablas distintas** — cada uno se añade por su cuenta en la app.
 Ahora mismo contiene las dos extensiones de demostración del propio proyecto
 (`test-extension-anime` y `test-extension`), para probar el circuito completo.
 
+**¿Quieres escribir una extensión desde cero?** → [CREAR-EXTENSION.md](CREAR-EXTENSION.md).
+Cubre manga y anime, con el código completo de las dos demos, las constantes de
+cada tipo y los diez errores que ya cometimos aquí.
+
 ```
 .
+├── CREAR-EXTENSION.md                  cómo escribir una extensión (manga y anime)
 ├── .github/workflows/build-index.yml   regenera los índices al subir un APK
 ├── .nojekyll                           que Pages sirva los archivos tal cual
 ├── tools/build_index.py                el generador
@@ -16,7 +21,7 @@ Ahora mismo contiene las dos extensiones de demostración del propio proyecto
 │   ├── repo.json                       metadatos + huella de la clave
 │   ├── index.min.json                  catálogo (lo genera el script)
 │   ├── overrides.json                  idioma y nombre por paquete
-│   ├── apk/kitsux-demo-anime-v16.0.0.apk
+│   ├── apk/kitsux-demo-anime-v16.0.3.apk
 │   └── icon/                           iconos extraídos de los APK
 └── manga/
     └── ...igual
@@ -77,11 +82,16 @@ en minusculas y sin dos puntos. El `.jks` y su contrasena **no** van al reposito
 ## Añadir más extensiones
 
 Copia el APK a `anime/apk/` o `manga/apk/`, haz push y el workflow regenera el
-índice y los iconos. En local:
+índice y los iconos. Borra antes la versión anterior del mismo paquete: el
+generador coge `apk/*.apk` y dos APKs del mismo `pkg` producen dos entradas.
+En local:
 
 ```
 python tools/build_index.py anime --strict
 ```
+
+Para **escribir** la extensión, no sólo publicarla, está
+[CREAR-EXTENSION.md](CREAR-EXTENSION.md).
 
 ### El idioma importa más de lo que parece
 
