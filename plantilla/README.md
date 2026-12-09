@@ -30,16 +30,25 @@ build-tools. Nada más; el `gradlew` del proyecto se encarga del resto.
 
 ## Los pasos
 
+> **Qué consola usas importa.** Los comandos de abajo funcionan igual en
+> `cmd.exe` y en PowerShell: `xcopy`, `.\gradlew`, `python`, `adb`, `keytool`,
+> `apksigner` y `findstr` son programas, no cmdlets. El único que cambia es el
+> del paso 2, y ahí están las dos versiones. Si copias un `Copy-Item` o un
+> `cp -r` de otro sitio, `cmd.exe` responde *"no se reconoce como un comando
+> interno o externo"*.
+
 ### 1. Copiar la plantilla al proyecto
 
-Desde la raíz del checkout de KitsuX:
+El módulo va **dentro del checkout de KitsuX**, no dentro de este repositorio.
+Es el error fácil de cometer: `plantilla/` vive aquí, pero el destino es allí.
 
 ```
-cp -r <ruta-a-kitsux-repos>/plantilla/manga mi-extension
+xcopy /E /I "D:\2026\kitsux-repos\plantilla\manga" "D:\2026\Kitsu-X-main\mi-extension"
 ```
 
-Para anime, `plantilla/anime`. Puedes tener las dos a la vez, en carpetas
-distintas.
+Para anime, `plantilla\anime`. Puedes tener las dos a la vez, en carpetas
+distintas. Ajusta las dos rutas a las tuyas: `/E` copia los subdirectorios y
+`/I` le dice a xcopy que el destino es una carpeta, no un archivo.
 
 ### 2. Registrar el módulo
 
@@ -48,6 +57,20 @@ Añade al final de `settings.gradle.kts` del proyecto:
 ```kotlin
 include(":mi-extension")
 ```
+
+Desde la raíz del checkout, en `cmd.exe`:
+
+```
+echo include(":mi-extension")>>settings.gradle.kts
+```
+
+o en PowerShell:
+
+```
+Add-Content settings.gradle.kts 'include(":mi-extension")'
+```
+
+Sin espacio antes del `>>`: `cmd.exe` lo escribiría dentro de la línea.
 
 Sin esta línea Gradle no sabe que el módulo existe y `:mi-extension:assembleDebug`
 falla con "project not found".
@@ -79,7 +102,7 @@ Dentro del `.kt`, cambia también `name` (el que ve el usuario) y `baseUrl`.
 ### 4. Compilar
 
 ```
-./gradlew :mi-extension:assembleDebug
+.\gradlew :mi-extension:assembleDebug
 ```
 
 El APK sale en `mi-extension/build/outputs/apk/debug/mi-extension-debug.apk`,
@@ -89,7 +112,7 @@ teléfono con eso basta.
 ### 5. Comprobarlo antes de tocar el teléfono
 
 ```
-python <ruta-a-kitsux-repos>/tools/check_extension.py mi-extension/build/outputs/apk/debug/mi-extension-debug.apk
+python D:\2026\kitsux-repos\tools\check_extension.py mi-extension\build\outputs\apk\debug\mi-extension-debug.apk
 ```
 
 Mira el `uses-feature`, el rango de lib, que la clase del manifest exista de
@@ -101,7 +124,7 @@ tardes enteras.
 ### 6. Instalar
 
 ```
-adb install -r mi-extension/build/outputs/apk/debug/mi-extension-debug.apk
+adb install -r mi-extension\build\outputs\apk\debug\mi-extension-debug.apk
 ```
 
 La extensión aparece como **no confiable**: su firma no está en el
@@ -112,8 +135,10 @@ tendrás que confiar otra vez.
 ### 7. Cuando no aparece
 
 ```
-adb logcat -v brief | grep -iE "xtension|EpisodeLoader"
+adb logcat -v brief | findstr /i "xtension EpisodeLoader"
 ```
+
+(`findstr` separa los patrones con espacios, no con `|`.)
 
 Ahí sale lo que la interfaz se calla: `Lib version is 2.0, while only versions
 1.4 to 1.6 are allowed`, el `ClassNotFoundException`, etc.
@@ -126,18 +151,15 @@ La clave de debug sirve para tu teléfono, no para publicar: cambia en cada
 máquina y Android la caduca. Para un repo necesitas una clave propia y estable.
 
 ```
-keytool -genkey -v -keystore mi-clave.jks -alias mi-ext \
-        -keyalg RSA -keysize 2048 -validity 10000
+keytool -genkey -v -keystore mi-clave.jks -alias mi-ext -keyalg RSA -keysize 2048 -validity 10000
 ```
 
 ```
-./gradlew :mi-extension:assembleRelease
+.\gradlew :mi-extension:assembleRelease
 ```
 
 ```
-apksigner sign --ks mi-clave.jks \
-  --out mi-extension-v1.5.0.apk \
-  mi-extension/build/outputs/apk/release/mi-extension-release-unsigned.apk
+apksigner sign --ks mi-clave.jks --out mi-extension-v1.5.0.apk mi-extension\build\outputs\apk\release\mi-extension-release-unsigned.apk
 ```
 
 ```

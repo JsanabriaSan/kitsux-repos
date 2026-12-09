@@ -125,8 +125,12 @@ espera cuando la dependencia sí se deja empaquetar — un jar suelto, otro
 proyecto. Dicho de otro modo: aquí Gradle te salva, pero no cuentes con ello.
 
 ```
-unzip -p app.apk classes.dex | grep -c SMangaImpl     # tiene que dar 0
+python tools/check_extension.py app.apk
 ```
+
+Mira **todos** los dex, no sólo `classes.dex`: estos APKs salen multidex
+(`classes.dex`, `classes2.dex`, `classes3.dex`) y las clases de la extensión
+caen en el último, así que un `grep` sobre el primero no prueba nada.
 
 **`applicationId` == el paquete Kotlin**, si en el manifest escribes la clase con
 punto inicial. El loader hace literalmente `pkgInfo.packageName + ".DemoSource"`.
@@ -444,8 +448,8 @@ se podrá reproducir. Lo mismo en manga con el lector y `HttpSource`.
 > puedes copiar al checkout y compilar sin tocar nada.
 
 ```
-./gradlew :test-extension:assembleDebug -PdemoExtensions
-./gradlew :test-extension-anime:assembleDebug -PdemoExtensions
+.\gradlew :test-extension:assembleDebug -PdemoExtensions
+.\gradlew :test-extension-anime:assembleDebug -PdemoExtensions
 ```
 
 El `-PdemoExtensions` hace falta porque en `settings.gradle.kts` los dos
@@ -484,7 +488,7 @@ la huella correcta, la auto-confianza es automática y no pregunta nada.
 El loader es silencioso pero deja rastro:
 
 ```
-adb logcat -v brief | grep -iE "xtension|EpisodeLoader"
+adb logcat -v brief | findstr /i "xtension EpisodeLoader"
 ```
 
 Dos experimentos que enseñan más que el caso que funciona:
