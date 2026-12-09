@@ -1,0 +1,6 @@
+# Basura que deja Gradle si compilas dentro de plantilla/ en lugar de copiarla
+# al checkout. Se ignora para que una copia de plantilla/ salga limpia.
+.gradle/
+.kotlin/
+build/
+local.properties
